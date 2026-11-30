@@ -88,11 +88,19 @@ describe("lintArticle", () => {
       "<p>I picked these tools by checking each site.</p>",
       "<p>That claim is not confirmed here, so check it.</p>",
       "<p>Pricing was not verifiable from the vendor pages.</p>",
+      // Nov 2026 leaks the rule missed (PSP and chatter-commission articles).
+      "<p>This article does not quote fee levels or chargeback rates.</p>",
+      "<p>Those vary by provider and no primary study was verified for this piece.</p>",
+      "<p>Whether Telegram supports gambling merchants was not confirmed, so do not assume it does.</p>",
+      "<p>Telegram did not confirm whether gambling merchants are allowed.</p>",
+      "<p>No public study from the last 12 months gives typical rates.</p>",
+      "<p>Share of each sale (an example, not a sourced benchmark).</p>",
     ]) {
       expect(lintArticle(goodArticle(leak), { needsTable: true }).join(" "), leak).toMatch(/research process/);
     }
     // Ordinary advice in the second person is fine.
     expect(lintArticle(goodArticle("<p>Check the vendor site before you buy.</p>"), { needsTable: true })).toEqual([]);
+    expect(lintArticle(goodArticle("<p>Telegram confirmed the change in its blog.</p>"), { needsTable: true })).toEqual([]);
   });
 
   it("flags claim numbers with no source, but not dates or form numbers", () => {

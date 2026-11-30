@@ -157,8 +157,21 @@ export function lintArticle(html: string, opts: GuideLintOptions): string[] {
   // pricing", "I picked these tools" and "not confirmed here": the writer's
   // working notes, in the first person, telling the reader what was not
   // checked. Flagged so the revision pass states the fact or drops it.
-  const RESEARCH_NOTE =
-    /\bI (?:could not|couldn't|was unable to|picked|chose|selected|did not find|didn't find|found no|checked)\b|\bnot (?:confirmed|verified) here\b|\bcould not (?:be )?verif(?:y|ied)\b|\b(?:was|were|is) not verifiable\b|\bper the research\b|\bresearch (?:reviewed|block)\b|\bfact sheet\b/i;
+  const RESEARCH_NOTE = new RegExp(
+    [
+      /\bI (?:could not|couldn't|was unable to|picked|chose|selected|did not find|didn't find|found no|checked)\b/.source,
+      /\bnot (?:confirmed|verified) here\b|\bcould not (?:be )?verif(?:y|ied)\b|\b(?:was|were|is) not verifiable\b/.source,
+      /\bper the research\b|\bresearch (?:reviewed|block)\b|\bfact sheet\b/.source,
+      // Notes about what the article could not source, missed by the above in
+      // Nov 2026: "this piece does not quote…", "was not confirmed",
+      // "no public study from the last 12 months", "not a sourced benchmark".
+      /\bthis (?:article|piece|guide|post) (?:does not|doesn't) (?:quote|cover|include|list|give)\b/.source,
+      /\b(?:verified|confirmed) for this (?:article|piece)\b|\b(?:was|were|is|are) not (?:independently )?confirmed\b/.source,
+      /\bdid not confirm whether\b|\bno (?:public|primary) (?:study|source|data|benchmark)\b/.source,
+      /\bfrom the last 12 months\b|\bnot a sourced\b/.source,
+    ].join("|"),
+    "i"
+  );
   const notes = plain.split(/(?<=[.!?])\s+/).filter((s) => RESEARCH_NOTE.test(s));
   if (notes.length) {
     issues.push(
