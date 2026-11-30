@@ -90,6 +90,8 @@ The two rails:
 
 ### 1. Card checkout through the payment partner
 
+In the app this is **Creator Mode** (Settings → Integrations). The agency builds offers in the Vault (bundles of up to 10 photos or videos, priced $5–$750) and sends them from a fan's chat in the crmchat inbox with the **$** button; the fan unlocks a blurred preview and pays inside Telegram, and the message turns to **Paid**. Agencies can propose a revenue split with each creator that pays both sides automatically. Step-by-step guide: sell-ppv-content-telegram.md.
+
 Facts from the payment partner's public documentation (November 2026):
 
 - Creators sell digital files (photos, videos, audio, PDFs) through a shareable link or "drop". The fan sees a blurred preview, taps Pay and unlocks the file instantly.

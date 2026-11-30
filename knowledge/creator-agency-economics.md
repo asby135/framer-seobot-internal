@@ -1,8 +1,8 @@
 # Why Creator Agencies Run Fan Relationships on Telegram — Positioning
 
-> Internal positioning context for content about the creator-agency / OnlyFans-agency (OFM) audience. Use this to frame WHY this audience builds fan relationships on Telegram and where CRMChat fits. Ground agency-audience articles in the three drivers below — not in invented pain points or fee savings.
+> Internal positioning context for content about the creator-agency / OnlyFans-agency (OFM) audience. Use this to frame WHY this audience builds fan relationships on Telegram and where CRMChat fits. Ground agency-audience articles in the four drivers below — not in invented pain points or fee savings.
 
-## The three real reasons agencies bring fans to Telegram and CRMChat
+## The four real reasons agencies bring fans to Telegram and CRMChat
 
 Telegram does not replace OnlyFans or other creator platforms; agencies run it alongside them. Do NOT argue that Telegram saves platform fees: OnlyFans and the card checkout CRMChat integrates both take 20% from the creator, so "escape the 20% cut" is not a true argument for this setup.
 
@@ -35,6 +35,13 @@ When all fan relationships live on one platform, a ban there (for an agency, typ
 - Be precise: the CRM keeps the contact and everything the team recorded about the fan. The message history itself lives in Telegram and may be lost with a banned account. Don't claim chat history is preserved, and don't promise that every fan can be re-contacted (it depends on their username and privacy settings).
 
 Frame this as de-risking the business: the agency owns its fan list and context, and losing one account or platform is an inconvenience, not a catastrophe.
+
+### 4. Paid promotion is easier when the ad points to Telegram
+
+From creator agencies we work with (November 2026): promoting a model on Meta (Facebook, Instagram), TikTok and Snapchat is much easier when the ad sends people to Telegram. Ad accounts get banned far less often, because these ad platforms don't block Telegram links the way they block links to OnlyFans, Fansly and similar sites.
+
+- The ad or profile link points to the model's Telegram channel or account; the fan relationship and the sale then happen in Telegram, with CRMChat as the hub.
+- Present this as agencies' field experience, not a guarantee: ad platform policies still apply to the ad itself, and an account can still be banned for its content.
 
 ## What gets HARD once fan relationships live on Telegram (the real pains)
 
