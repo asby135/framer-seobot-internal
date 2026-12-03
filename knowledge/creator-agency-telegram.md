@@ -96,10 +96,22 @@ Facts from the payment partner's public documentation (November 2026):
 
 - Creators sell digital files (photos, videos, audio, PDFs) through a shareable link or "drop". The fan sees a blurred preview, taps Pay and unlocks the file instantly.
 - Fans pay by card, Apple Pay or Google Pay. No buyer account is needed. Pay-per-view or recurring subscription.
-- Fees (confirmed by the crmchat team after the partner's latest update, November 2026): a flat 20% fee taken from the creator, nothing charged to the buyer. The creator keeps 80% of every sale; the fan pays exactly the listed price.
+- Fees (confirmed by the crmchat team after the partner's latest update, November 2026, and again in writing by the partner in December 2026): a flat 20% platform fee for creators and agencies. No platform fee is charged to the buyer, but depending on the buyer's location the applicable sales tax or VAT is added at checkout, so the fan does not always pay exactly the listed price.
 - No monthly, listing or setup fee. Minimum price $5.
 - Earnings are held 14 days (the chargeback window), then released on a daily rolling basis. The creator requests a payout to bank, card or crypto via the payout partner, or to Paxum. Minimum balance for a daily payout batch: $20.
+- Both payout routes offer USDC on Ethereum (ERC-20), paid to any wallet, custodial or non-custodial.
 - Processed by a regulated card acquirer.
+
+Confirmed in writing by the payment partner (December 2026). Use these to answer agency compliance and payout questions; the naming rule below still applies:
+
+- **Merchant of record:** the payment partner is the merchant of record for fan payments and collects and remits sales tax or VAT in every country it operates in. It issues refunds and handles chargebacks.
+- **Payout fees:** the payment partner charges nothing on payouts. The payout provider's own fees apply; the cheapest crypto option is Paxum at €15 plus a flat network fee.
+- **Agency verification:** an agency registers through one representative, an individual who must be one of the company's ultimate beneficial owners (UBOs). The representative is matched against the agency's business payout account, and the payout provider verifies the company's documents. Agency earnings go to a business account with a matching UBO or to the UBO's individual account.
+- **Everyone in the content verifies:** every person who appears in content completes identity verification with the payment partner.
+- **Revenue splits** can be any proportion and are fixed at the moment of sale. A creator leaving the agency doesn't change the split on past sales, and nothing is recalculated afterwards. Agency and creator payouts are entirely separate.
+- **Chargebacks** are recovered only from the creator's earnings. The partner can disable an account without notice; unless there are criminal proceedings or a significant chargeback risk, payouts continue normally.
+- **Content (compliance answers only; articles stay SFW, see "Content rules for this niche"):** explicit adult content is allowed, subject to moderation of each upload. Never allowed: non-consent or consensual non-consent (CNC), incest, animals, extreme violence, gore, and content that emphasises bodily fluids.
+- **Purchase data:** crmchat does not track purchase history per fan (see "Do not claim"). The partner's own API returns paid orders with the buyer's Telegram user ID, so an agency can join them with crmchat contacts in its own database.
 
 Naming rule: never name the provider. On crmchat.ai, in published articles, in the Tobira agent and anywhere public, call it "crmchat's payment partner" (or just "checkout"). This is the user's explicit decision (the provider is adult-adjacent and brand use is not agreed).
 

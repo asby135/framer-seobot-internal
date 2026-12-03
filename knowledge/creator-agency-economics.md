@@ -20,7 +20,7 @@ The business result is loyalty and repeat purchases from the fans who matter mos
 
 Agencies don't want every sale to depend on a single platform's rules, payment flow or inbox. With CRMChat the Telegram relationship is the hub, and the agency chooses how each fan pays:
 
-- **Card checkout through crmchat's payment partner** — fans unlock paid content from a blurred preview and pay by card, Apple Pay or Google Pay, with no buyer account. The creator keeps 80% (20% fee from the creator, nothing charged to the buyer) and payouts are released daily after a 14-day hold. Never name the payment partner.
+- **Card checkout through crmchat's payment partner** — fans unlock paid content from a blurred preview and pay by card, Apple Pay or Google Pay, with no buyer account. The creator keeps 80% (20% fee from the creator, no platform fee for the buyer, though local sales tax or VAT may be added at checkout) and payouts are released daily after a 14-day hold. Never name the payment partner.
 - **Telegram Stars via @crmchatppvbot** — sell pay-per-view right inside the chat; the fan never leaves Telegram.
 - The agency onboards each creator to the payment partner from CRMChat (one-time setup links with identity verification) and keeps their media in a vault, so the sales tooling lives next to the conversations.
 
