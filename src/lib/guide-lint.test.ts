@@ -95,6 +95,9 @@ describe("lintArticle", () => {
       "<p>Telegram did not confirm whether gambling merchants are allowed.</p>",
       "<p>No public study from the last 12 months gives typical rates.</p>",
       "<p>Share of each sale (an example, not a sourced benchmark).</p>",
+      // Dec 2026 leaks (Telethon vs Pyrogram).
+      "<p>No primary-source benchmark shows either library is faster.</p>",
+      "<p>No primary-source benchmark was found, so no honest claim of one being faster can be made.</p>",
     ]) {
       expect(lintArticle(goodArticle(leak), { needsTable: true }).join(" "), leak).toMatch(/research process/);
     }

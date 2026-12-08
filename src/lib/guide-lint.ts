@@ -169,6 +169,9 @@ export function lintArticle(html: string, opts: GuideLintOptions): string[] {
       /\b(?:verified|confirmed) for this (?:article|piece)\b|\b(?:was|were|is|are) not (?:independently )?confirmed\b/.source,
       /\bdid not confirm whether\b|\bno (?:public|primary) (?:study|source|data|benchmark)\b/.source,
       /\bfrom the last 12 months\b|\bnot a sourced\b/.source,
+      // Dec 2026 (Telethon vs Pyrogram): "No primary-source benchmark shows…",
+      // "…was found, so no honest claim of one being faster can be made."
+      /\bno (?:public|primary)[- ]source (?:study|data|benchmark)\b|\bno honest claim\b|\bno (?:study|benchmark|source) was found\b/.source,
     ].join("|"),
     "i"
   );
