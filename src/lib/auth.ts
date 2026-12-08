@@ -50,9 +50,10 @@ export async function authMiddleware(c: Context, next: Next) {
  * everything below it.
  *
  * Public by design, and therefore absent: /api/status, POST /api/setup (gated
- * by SETUP_SECRET — it is how the first key is minted) and /api/telegram
+ * by SETUP_SECRET — it is how the first key is minted), /api/telegram
  * (Telegram cannot send a bearer token; it authenticates on its secret-token
- * header and a chat allowlist).
+ * header and a chat allowlist) and /api/kb-webhook (crmchat-knowledge's CI;
+ * it authenticates on X-KB-Secret). "/api/kb/*" does not match /api/kb-webhook.
  *
  * /api/setup is listed path by path rather than as a prefix because a prefix
  * would also cover POST /api/setup and lock out first-time setup. Listing it

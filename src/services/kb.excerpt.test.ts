@@ -1,6 +1,17 @@
-import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
-import { kbExcerpt, KB_EXCERPT_CHARS, loadKB, searchKB, getKBArticle, fullKBContext } from "./kb.js";
+import { describe, it, expect, beforeAll } from "vitest";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { kbExcerpt, KB_EXCERPT_CHARS, initKB, searchKB, getKBArticle, fullKBContext } from "./kb.js";
+import { readKbDir, forAudience } from "./kb-source.js";
+
+// The shared crmchat-knowledge clone, next to this repo.
+const kbDir = join(dirname(fileURLToPath(import.meta.url)), "../../../crmchat-knowledge");
+const haveKb = existsSync(kbDir);
+
+/** The seo docs, read straight from the clone rather than through kb.ts. */
+const seoDocs = () => forAudience(readKbDir(kbDir), "seo");
+const pricingBody = () => seoDocs().find((d) => d.filename === "pricing.md")!.body;
 
 /**
  * How much of a knowledge-base page reaches the model.
@@ -11,8 +22,8 @@ import { kbExcerpt, KB_EXCERPT_CHARS, loadKB, searchKB, getKBArticle, fullKBCont
  * flagged correct claims about the tiers it could not see.
  */
 describe("kbExcerpt", () => {
-  it("passes the whole pricing page", () => {
-    const pricing = readFileSync("knowledge/pricing.md", "utf-8");
+  it.skipIf(!haveKb)("passes the whole pricing page", () => {
+    const pricing = pricingBody();
     expect(kbExcerpt(pricing)).toBe(pricing);
   });
 
@@ -24,53 +35,58 @@ describe("kbExcerpt", () => {
   });
 });
 
-describe("legal pages", () => {
-  it("are never returned by search, however the query is worded", () => {
-    loadKB("knowledge");
-    for (const q of [
-      "media buying providers finding and closing media buyers through Telegram communities",
-      "how CRMChat handles client data and privacy",
-    ]) {
-      const files = searchKB(q, 10).map((r) => r.filename);
-      expect(files).not.toContain("privacy-policy.md");
-      expect(files).not.toContain("data-handling-policy.md");
-    }
+describe.skipIf(!haveKb)("against the shared knowledge base", () => {
+  beforeAll(async () => {
+    await initKB({ KB_PATH: kbDir });
   });
 
-  it("are still reachable by name", () => {
-    loadKB("knowledge");
-    expect(getKBArticle("privacy-policy.md")).toBeDefined();
-  });
-});
+  describe("legal pages", () => {
+    it("are never returned by search, however the query is worded", () => {
+      for (const q of [
+        "media buying providers finding and closing media buyers through Telegram communities",
+        "how CRMChat handles client data and privacy",
+      ]) {
+        const files = searchKB(q, 10).map((r) => r.filename);
+        expect(files).not.toContain("privacy-policy.md");
+        expect(files).not.toContain("data-handling-policy.md");
+      }
+    });
 
-describe("search on common words", () => {
-  it("still finds pages when every query word is common", () => {
-    // "telegram outreach" is a core head term; with both words on most pages it
-    // used to return nothing at all.
-    loadKB("knowledge");
-    expect(searchKB("telegram outreach", 4).length).toBeGreaterThan(0);
-  });
-
-  it("folds parse / parser / parsing together", () => {
-    loadKB("knowledge");
-    const files = searchKB("how to parse telegram groups", 4).map((r) => r.filename);
-    expect(files).toContain("telegram-group-parser.md");
-  });
-});
-
-describe("fullKBContext", () => {
-  it("holds every doc, in a fixed order, so the cached prefix never changes between calls", () => {
-    loadKB("knowledge");
-    const a = fullKBContext();
-    const files = readdirSync("knowledge").filter((f) => f.endsWith(".md")).sort();
-    for (const f of files) expect(a).toContain(`--- KB doc: ${f} (`);
-    expect(a.indexOf(`--- KB doc: ${files[0]} (`)).toBe(0);
-    loadKB("knowledge");
-    expect(fullKBContext()).toBe(a);
+    it("are still reachable by name", () => {
+      expect(getKBArticle("privacy-policy.md")).toBeDefined();
+    });
   });
 
-  it("includes the pricing page whole, whatever the topic", () => {
-    loadKB("knowledge");
-    expect(fullKBContext()).toContain(readFileSync("knowledge/pricing.md", "utf-8").trim());
+  describe("search on common words", () => {
+    it("still finds pages when every query word is common", () => {
+      // "telegram outreach" is a core head term; with both words on most pages it
+      // used to return nothing at all.
+      expect(searchKB("telegram outreach", 4).length).toBeGreaterThan(0);
+    });
+
+    it("folds parse / parser / parsing together", () => {
+      const files = searchKB("how to parse telegram groups", 4).map((r) => r.filename);
+      expect(files).toContain("telegram-group-parser.md");
+    });
+  });
+
+  describe("fullKBContext", () => {
+    it("holds every doc, in a fixed order, so the cached prefix never changes between calls", async () => {
+      const a = fullKBContext();
+      const files = seoDocs().map((d) => d.filename).sort();
+      expect(files.length).toBeGreaterThan(0);
+      for (const f of files) expect(a).toContain(`--- KB doc: ${f} (`);
+      expect(a.indexOf(`--- KB doc: ${files[0]} (`)).toBe(0);
+      await initKB({ KB_PATH: kbDir });
+      expect(fullKBContext()).toBe(a);
+    });
+
+    it("carries no frontmatter", () => {
+      expect(fullKBContext()).not.toMatch(/^audience: \[/m);
+    });
+
+    it("includes the pricing page whole, whatever the topic", () => {
+      expect(fullKBContext()).toContain(pricingBody().trim());
+    });
   });
 });

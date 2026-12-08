@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { logger } from "../lib/logger.js";
+import { loadKb, kbOptionsFromEnv, type KbSnapshot, type LoadKbOptions } from "./kb-source.js";
 
 interface KBArticle {
   filename: string;
@@ -11,21 +12,80 @@ interface KBArticle {
 
 let articles: KBArticle[] = [];
 let fullContext: string | null = null;
+/** Short commit SHA of the loaded base, "local" for a folder, "none" before the first load. */
+let kbVersion = "none";
+
+// Overlapping loads (two webhook pushes in a row, or a webhook during a manual
+// refresh) can resolve out of order. Only a load started after the one last
+// applied may replace it, so a slow older download never rolls the base back.
+let started = 0;
+let applied = 0;
+
+/** Local clone next to this repo; production sets KB_REPO instead. */
+const DEFAULT_KB_PATH = resolve(process.cwd(), "../crmchat-knowledge");
+
+/** Replace the loaded base. Version and docs are always set together, by the caller. */
+function setDocs(version: string, docs: { filename: string; content: string }[]): void {
+  articles = docs.map(({ filename, content }) => ({
+    filename,
+    title: extractTitle(content, filename),
+    content,
+    terms: computeTF(content),
+  }));
+  kbVersion = version;
+  fullContext = null;
+  logger.info({ count: articles.length, version: kbVersion }, "Knowledge base loaded");
+}
 
 /**
- * Load all .md files from the knowledge base directory.
- * Simple TF-IDF matching — semantic search is overkill for 25 docs.
+ * Plain .md files in one folder, no frontmatter handling. Used by tests with
+ * small fixtures; the service loads the shared base through initKB.
+ * Simple TF-IDF matching — semantic search is overkill for a few dozen docs.
  */
 export function loadKB(dir: string): void {
-  const files = readdirSync(dir).filter((f) => f.endsWith(".md"));
-  articles = files.map((f) => {
-    const content = readFileSync(join(dir, f), "utf-8");
-    const title = extractTitle(content, f);
-    const terms = computeTF(content);
-    return { filename: f, title, content, terms };
-  });
-  fullContext = null;
-  logger.info({ count: articles.length }, "Knowledge base loaded");
+  const docs = readdirSync(dir)
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => ({ filename: f, content: readFileSync(join(dir, f), "utf-8") }));
+  // A synchronous load supersedes any download still in flight.
+  applied = ++started;
+  setDocs("local", docs);
+}
+
+/**
+ * The seo audience of crmchat-knowledge: KB_REPO (+ KB_GITHUB_TOKEN) in
+ * production, KB_PATH or ../crmchat-knowledge locally. Frontmatter is stripped.
+ *
+ * Throws if the base cannot be loaded and keeps whatever was loaded before: the
+ * caller decides whether that is fatal (startup) or not (refresh, webhook).
+ * `load` is there for tests; it defaults to the real loader.
+ */
+export async function initKB(
+  env: Record<string, string | undefined> = process.env,
+  load: (opts: LoadKbOptions) => Promise<KbSnapshot> = loadKb
+): Promise<void> {
+  const opts = kbOptionsFromEnv(env, { audience: "seo", path: DEFAULT_KB_PATH });
+  const source = opts.repo ? `repo ${opts.repo}` : `path ${opts.path}`;
+  const gen = ++started;
+  let snapshot: KbSnapshot;
+  try {
+    snapshot = await load(opts);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Knowledge base failed to load from ${source}: ${reason}`, { cause: error });
+  }
+  if (gen < applied) {
+    logger.info({ version: snapshot.version }, "Skipped a KB load superseded by a newer one");
+    return;
+  }
+  applied = gen;
+  setDocs(
+    snapshot.version,
+    snapshot.docs.map((d) => ({ filename: d.filename, content: d.body }))
+  );
+}
+
+export function getKBVersion(): string {
+  return kbVersion;
 }
 
 /**
@@ -64,9 +124,11 @@ interface KBPin {
 
 const PINS: KBPin[] = [
   {
-    // Prefer the DataNewton -> CRMChat contact-lookup ("mention") workflow over
-    // group parsing for decision-maker / founder / B2B prospect-sourcing topics.
-    file: "finding-decision-makers-ru-cis.md",
+    // Prefer AI Lead Search (find B2B decision-makers on Telegram, then reach
+    // them from CRMChat) over group parsing for decision-maker / founder / B2B
+    // prospect-sourcing topics. This pin used to point at the DataNewton
+    // workflow page, which is now a deprecation notice.
+    file: "finding-b2b-decision-makers-telegram.md",
     keywords: [
       "decision maker",
       "decision makers",

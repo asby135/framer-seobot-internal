@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+// The shared crmchat-knowledge clone, next to this repo.
+const kbDir = join(dirname(fileURLToPath(import.meta.url)), "../../../crmchat-knowledge");
 
 /**
  * Comparison articles printed every competitor's price and "See the crmchat
@@ -9,14 +14,14 @@ import { join } from "node:path";
 
 let withPricingForComparisons: typeof import("./generator.js").withPricingForComparisons;
 
-beforeAll(async () => {
-  process.env.ANTHROPIC_API_KEY ??= "test";
-  const kb = await import("./kb.js");
-  kb.loadKB(join(process.cwd(), "knowledge"));
-  ({ withPricingForComparisons } = await import("./generator.js"));
-});
+describe.skipIf(!existsSync(kbDir))("withPricingForComparisons", () => {
+  beforeAll(async () => {
+    process.env.ANTHROPIC_API_KEY ??= "test";
+    const kb = await import("./kb.js");
+    await kb.initKB({ KB_PATH: kbDir });
+    ({ withPricingForComparisons } = await import("./generator.js"));
+  });
 
-describe("withPricingForComparisons", () => {
   it("adds the pricing page to a comparison that did not retrieve it", () => {
     const out = withPricingForComparisons("Telebiz Alternatives for Automated Telegram Follow-Ups", [{ filename: "a.md" }]);
     expect(out.map((d) => d.filename)).toEqual(["a.md", "pricing.md"]);

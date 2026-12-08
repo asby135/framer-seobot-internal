@@ -215,7 +215,7 @@ export function nextSlot(niches: Niche[], cursor: number): Slot | null {
 
 /**
  * The eight agreed niches. The first five have industry pages and case studies
- * in knowledge/; the last three have thin or no KB coverage and start on
+ * in the knowledge base; the last three have thin or no KB coverage and start on
  * probation so their first batches get reviewed before they enter rotation.
  */
 export const DEFAULT_NICHES: Niche[] = [
@@ -306,7 +306,7 @@ export const DEFAULT_NICHES: Niche[] = [
       "edtech",
       "devtools",
     ],
-    kb_hints: ["finding-decision-makers-ru-cis.md", "product-lead-research.md"],
+    kb_hints: ["finding-b2b-decision-makers-telegram.md", "product-lead-research.md"],
     probation: true,
   },
   {
@@ -321,7 +321,7 @@ export const DEFAULT_NICHES: Niche[] = [
       "automation agencies",
       "no-code AI builders",
     ],
-    kb_hints: ["finding-decision-makers-ru-cis.md", "telegram-ai-sales-agent.md"],
+    kb_hints: ["finding-b2b-decision-makers-telegram.md", "telegram-ai-sales-agent.md"],
     probation: true,
   },
   {

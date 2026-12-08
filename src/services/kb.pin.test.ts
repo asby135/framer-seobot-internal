@@ -1,16 +1,18 @@
 import { describe, it, expect, beforeAll } from "vitest";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { loadKB, searchKB } from "./kb.js";
+import { initKB, searchKB } from "./kb.js";
 
-const kbDir = join(dirname(fileURLToPath(import.meta.url)), "../../knowledge");
-const PIN = "finding-decision-makers-ru-cis.md";
+// The shared crmchat-knowledge clone, next to this repo.
+const kbDir = join(dirname(fileURLToPath(import.meta.url)), "../../../crmchat-knowledge");
+const PIN = "finding-b2b-decision-makers-telegram.md";
 
-beforeAll(() => {
-  loadKB(kbDir);
-});
+describe.skipIf(!existsSync(kbDir))("searchKB retrieval pin (decision-makers workflow)", () => {
+  beforeAll(async () => {
+    await initKB({ KB_PATH: kbDir });
+  });
 
-describe("searchKB retrieval pin (decision-makers workflow)", () => {
   const decisionMakerQueries = [
     "how to find decision makers on telegram",
     "building a b2b prospect list in russia and cis",

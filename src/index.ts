@@ -4,7 +4,7 @@ import { cors } from "hono/cors";
 import { env } from "./lib/env.js";
 import { logger } from "./lib/logger.js";
 import { initDb, closeDb } from "./db/index.js";
-import { loadKB, getKBArticleCount } from "./services/kb.js";
+import { initKB, getKBArticleCount, getKBVersion } from "./services/kb.js";
 import { applyAuth } from "./lib/auth.js";
 import { status } from "./routes/status.js";
 import { setup } from "./routes/setup.js";
@@ -14,7 +14,7 @@ import { generate } from "./routes/generate.js";
 import { sync } from "./routes/sync.js";
 import { schema } from "./routes/schema.js";
 import { research } from "./routes/research.js";
-import { kb } from "./routes/kb.js";
+import { kb, kbWebhook } from "./routes/kb.js";
 import { telegramRoute } from "./routes/telegram.js";
 import { settings as settingsRoute } from "./routes/settings.js";
 import { autopilot as autopilotRoute } from "./routes/autopilot.js";
@@ -32,13 +32,17 @@ import {
 // Initialize database
 initDb();
 
-// Load knowledge base (non-fatal if missing)
+// Load the shared knowledge base (crmchat-knowledge, seo audience): KB_REPO +
+// KB_GITHUB_TOKEN in production, KB_PATH or ../crmchat-knowledge locally.
+// Fatal on purpose: generating without the knowledge base produces unsourced
+// claims, so the process must not serve, or start the scheduler, without it.
 try {
-  loadKB(env.KB_PATH);
-  logger.info({ count: getKBArticleCount() }, "KB ready");
+  await initKB();
 } catch (e) {
-  logger.warn("Knowledge base not found — generation will work with minimal context");
+  logger.fatal({ error: e instanceof Error ? e.message : String(e) }, "Knowledge base failed to load; exiting");
+  process.exit(1);
 }
+logger.info({ count: getKBArticleCount(), version: getKBVersion() }, "KB ready");
 
 const app = new Hono();
 
@@ -54,6 +58,11 @@ app.use(
 
 // Public routes (no auth required)
 app.route("/api/status", status);
+
+// Knowledge-base reload, called by crmchat-knowledge's CI after a push. Not
+// behind authMiddleware: it authenticates on the X-KB-Secret header
+// (KB_RELOAD_SECRET), and "/api/kb/*" in applyAuth does not match this path.
+app.route("/api/kb-webhook", kbWebhook);
 
 // Telegram webhook. Deliberately NOT behind authMiddleware — Telegram cannot
 // send a bearer token. It authenticates on the secret token header plus a
