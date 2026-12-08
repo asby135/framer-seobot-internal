@@ -25,8 +25,8 @@ export const env = {
   // Screenshot API
   SCREENSHOT_API_KEY: process.env.SCREENSHOT_API_KEY || "",
 
-  // Knowledge base: read by services/kb.ts straight from process.env
-  // (KB_REPO, KB_GITHUB_TOKEN, KB_PATH; KB_RELOAD_SECRET for the reload webhook).
+  // Knowledge base: read straight from process.env. KB_REPO, KB_GITHUB_TOKEN
+  // and KB_PATH by services/kb.ts; KB_RELOAD_SECRET by routes/kb.ts (webhook).
 
   // Slack (optional)
   SLACK_WEBHOOK_URL: process.env.SLACK_WEBHOOK_URL || "",

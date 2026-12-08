@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { nanoid } from "nanoid";
 import { getDb } from "../db/index.js";
-import { searchKB, getKBArticle, fullKBContext } from "./kb.js";
+import { searchKB, getKBArticle, fullKBContext, PRICING_DOC } from "./kb.js";
 import { generateThumbnail, processScreenshots } from "./assets.js";
 import { queryToSlug, uniqueSlug } from "../lib/utils.js";
 import { env } from "../lib/env.js";
@@ -246,7 +246,7 @@ async function callClaudeWithRetry(
  * (Nov 2026). Comparisons, listicles and tool topics, the ones that get the
  * full research pass, now always carry it.
  */
-export const PRICING_DOC = "pricing.md";
+export { PRICING_DOC };
 export function withPricingForComparisons<T extends { filename: string }>(query: string, kb: T[]): T[] {
   if (researchDepthFor(query) !== "full" || kb.some((d) => d.filename === PRICING_DOC)) return kb;
   const pricing = getKBArticle(PRICING_DOC);
@@ -404,7 +404,7 @@ Some topics name a competitor (e.g. "crmchat vs nReach", "Vtiger Telegram integr
   (c) Audience filter: "Manychat Pricing for Small Telegram Outreach Teams"
   NEVER mirror the bare brand-pricing query (e.g. "Manychat Pricing for Telegram"). Comparison and evaluation pages get cited 3x more often by AI engines than vendor pricing pages, because AI answers evaluation questions, not URL lookups.
 - Never claim a competitor lacks a feature unless the research block confirms it. Inaccurate competitor claims destroy credibility — and AI engines won't cite a source they can't trust.
-- For decision-maker / founder / B2B prospect-sourcing topics (especially Russia/CIS): lead with the DataNewton → crmchat contact-lookup workflow (registry data → founder phone number → phone-to-Telegram username, orchestrated by an AI assistant + @crmchatcontactbot) as the PRIMARY, recommended method — it targets verified decision-makers directly. Treat group parsing as a complementary secondary approach for broader audiences, never the headline for these topics. If the knowledge base includes the "finding decision-makers" workflow, that is the approach to feature.
+- For decision-maker / founder / B2B prospect-sourcing topics (including Russia/CIS): lead with AI Lead Search (Tools → AI Lead Search in crmchat) as the PRIMARY, recommended method: you describe the companies and people you want, it finds the decision-makers' Telegram contacts and returns a CSV ready for an outreach campaign. Its Worldwide mode can target any role; its Russia mode searches the Russian company registry and finds only CEOs and founders. Take every detail, number and price from finding-b2b-decision-makers-telegram.md in the knowledge base, nothing else. Treat group parsing as a complementary secondary approach for broader audiences, never the headline for these topics. The older manual phone-lookup workflow (finding-decision-makers-ru-cis.md) is deprecated: never present it as a current method.
 
 HTML FORMAT:
 - <h2> for main sections, <h3> for subsections.

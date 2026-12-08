@@ -2,13 +2,23 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { logger } from "../lib/logger.js";
 import { loadKb, kbOptionsFromEnv, type KbSnapshot, type LoadKbOptions } from "./kb-source.js";
+import { DEFAULT_NICHES } from "./taxonomy.js";
 
 interface KBArticle {
   filename: string;
   title: string;
   content: string;
   terms: Map<string, number>; // term -> TF score
+  /** From frontmatter (initKB only): the file name of the doc that replaces this one. */
+  replacedBy?: string;
 }
+
+/**
+ * The crmchat pricing page. Comparisons always carry it (see
+ * withPricingForComparisons in generator.ts), so a base without it is refused.
+ * Lives here, not in generator.ts, because generator.ts imports this module.
+ */
+export const PRICING_DOC = "pricing.md";
 
 let articles: KBArticle[] = [];
 let fullContext: string | null = null;
@@ -25,12 +35,16 @@ let applied = 0;
 const DEFAULT_KB_PATH = resolve(process.cwd(), "../crmchat-knowledge");
 
 /** Replace the loaded base. Version and docs are always set together, by the caller. */
-function setDocs(version: string, docs: { filename: string; content: string }[]): void {
-  articles = docs.map(({ filename, content }) => ({
+function setDocs(
+  version: string,
+  docs: { filename: string; content: string; replacedBy?: string }[]
+): void {
+  articles = docs.map(({ filename, content, replacedBy }) => ({
     filename,
     title: extractTitle(content, filename),
     content,
     terms: computeTF(content),
+    replacedBy,
   }));
   kbVersion = version;
   fullContext = null;
@@ -73,15 +87,48 @@ export async function initKB(
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(`Knowledge base failed to load from ${source}: ${reason}`, { cause: error });
   }
+  const loaded = new Set(snapshot.docs.map((d) => d.filename));
+  if (!loaded.has(PRICING_DOC)) {
+    // Refused before anything is applied, so the previous base stays loaded.
+    throw new Error(
+      `Knowledge base from ${source} (version ${snapshot.version}) has no ${PRICING_DOC}; comparisons need it`
+    );
+  }
   if (gen < applied) {
     logger.info({ version: snapshot.version }, "Skipped a KB load superseded by a newer one");
     return;
   }
   applied = gen;
+  warnAboutMissingFiles(loaded, snapshot.version);
   setDocs(
     snapshot.version,
-    snapshot.docs.map((d) => ({ filename: d.filename, content: d.body }))
+    snapshot.docs.map((d) => ({
+      filename: d.filename,
+      content: d.body,
+      replacedBy: d.meta.replaced_by ? asFilename(d.meta.replaced_by) : undefined,
+    }))
   );
+}
+
+/** replaced_by names a doc without ".md" ("finding-b2b-decision-makers-telegram"). */
+function asFilename(name: string): string {
+  return name.endsWith(".md") ? name : `${name}.md`;
+}
+
+/**
+ * Files this code names that the base lacks. Not fatal: a missing pin or hint
+ * costs some grounding, not correctness. The pricing page is checked above.
+ */
+function warnAboutMissingFiles(loaded: Set<string>, version: string): void {
+  const named = new Set([
+    ...NOT_SEARCHABLE,
+    ...PINS.map((p) => p.file),
+    ...DEFAULT_NICHES.flatMap((n) => n.kb_hints),
+  ]);
+  const missing = [...named].filter((f) => !loaded.has(f)).sort();
+  if (missing.length > 0) {
+    logger.warn({ missing, version }, "Knowledge base is missing files the SEO engine names (pins, kb_hints, unsearchable pages)");
+  }
 }
 
 export function getKBVersion(): string {
@@ -95,7 +142,7 @@ export function getKBVersion(): string {
  * base rather than the 4 docs TF-IDF picks: a pick missed pricing.md on
  * comparisons and the articles shipped without crmchat's own price. The block
  * goes in as a cached prompt prefix, so it must be byte-identical between
- * calls; it changes only when the KB does (a deploy).
+ * calls; it changes only when the KB does (a deploy or a reload).
  */
 export function fullKBContext(): string {
   if (fullContext === null) {
@@ -254,8 +301,15 @@ export function getKBArticleCount(): number {
 export function getKBArticle(
   filename: string
 ): { filename: string; title: string; content: string } | undefined {
-  const found = articles.find((a) => a.filename === filename);
+  let found = articles.find((a) => a.filename === filename);
   if (!found) return undefined;
+  // A deprecated doc names its replacement; stored settings (a niche's
+  // kb_hints in the production DB) can still name the old file. One hop: a
+  // replacement that is itself replaced is still better than the notice.
+  if (found.replacedBy && found.replacedBy !== found.filename) {
+    const replacement = articles.find((a) => a.filename === found!.replacedBy);
+    if (replacement) found = replacement;
+  }
   return { filename: found.filename, title: found.title, content: found.content };
 }
 

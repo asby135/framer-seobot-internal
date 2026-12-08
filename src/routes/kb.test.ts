@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { kbWebhook, kbSecretMatches } from "./kb.js";
 import { applyAuth } from "../lib/auth.js";
 import { initKB, getKBArticleCount, getKBArticle, getKBVersion } from "../services/kb.js";
+import type { KbSnapshot } from "../services/kb-source.js";
 
 function kbDir(files: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), "seo-kb-webhook-"));
@@ -82,7 +83,7 @@ describe("POST /api/kb-webhook", () => {
 
   it("reloads the base with the right secret", async () => {
     process.env.KB_PATH = kbDir({
-      "site/one.md": doc("seo", "# One\n"),
+      "help-center/pricing.md": doc("seo", "# Pricing\n"),
       "site/two.md": doc("seo, support", "# Two\n"),
       "internal/three.md": doc("support", "# Three\n"),
     });
@@ -93,13 +94,32 @@ describe("POST /api/kb-webhook", () => {
   });
 
   it("answers 500 on a failed reload and keeps the previous base", async () => {
-    await initKB({ KB_PATH: kbDir({ "site/kept.md": doc("seo", "# Kept\n") }) });
+    // A downloaded base, so a reload from the local folder would change the version.
+    const kept: KbSnapshot = {
+      version: "abc1234",
+      docs: ["pricing.md", "kept.md"].map((filename) => ({
+        filename,
+        path: `site/${filename}`,
+        meta: { audience: ["seo"], status: "current" as const },
+        body: `# ${filename}\n`,
+      })),
+    };
+    await initKB({}, async () => kept);
     process.env.KB_PATH = kbDir({ "internal/spam.md": doc("support", "# Spam\n") });
     const res = await post({ "x-kb-secret": SECRET });
     expect(res.status).toBe(500);
-    expect(getKBArticleCount()).toBe(1);
+    expect(getKBArticleCount()).toBe(2);
     expect(getKBArticle("kept.md")).toBeDefined();
-    expect(getKBVersion()).toBe("local");
+    expect(getKBVersion()).toBe("abc1234");
+  });
+
+  it("answers 500 when the new base lacks the pricing page, and keeps the previous base", async () => {
+    await initKB({ KB_PATH: kbDir({ "help-center/pricing.md": doc("seo", "# Pricing\n") }) });
+    process.env.KB_PATH = kbDir({ "site/other.md": doc("seo", "# Other\n") });
+    const res = await post({ "x-kb-secret": SECRET });
+    expect(res.status).toBe(500);
+    expect(getKBArticle("pricing.md")).toBeDefined();
+    expect(getKBArticle("other.md")).toBeUndefined();
   });
 });
 

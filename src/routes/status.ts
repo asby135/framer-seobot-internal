@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { getDb } from "../db/index.js";
+import { getKBArticleCount, getKBVersion } from "../services/kb.js";
 
 const status = new Hono();
 
@@ -32,6 +33,8 @@ status.get("/", (c) => {
     last_sync: lastSync?.created_at ?? null,
     keywords: keywordCount.count,
     articles: articleCount.count,
+    // Public on purpose: confirms a knowledge-base reload without the API key.
+    kb: { version: getKBVersion(), articles: getKBArticleCount() },
   });
 });
 

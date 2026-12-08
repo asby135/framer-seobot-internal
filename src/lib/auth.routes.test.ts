@@ -49,6 +49,8 @@ describe("applyAuth", () => {
     ["POST", "/api/setup"],
     // Authenticates on Telegram's secret-token header, not a bearer key.
     ["POST", "/api/telegram/webhook"],
+    // Authenticates on X-KB-Secret; "/api/kb/*" must not swallow it.
+    ["POST", "/api/kb-webhook"],
   ])("leaves %s %s public", async (method, path) => {
     expect((await call(app, method, path)).status).toBe(200);
   });

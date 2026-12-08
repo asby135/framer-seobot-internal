@@ -92,3 +92,23 @@ describe("crmchat's own price in comparisons", () => {
     expect(GENERATOR_SYSTEM_PROMPT).toMatch(/Never write "see the crmchat site"/);
   });
 });
+
+/**
+ * The DataNewton contact-lookup workflow is deprecated (its KB page is now a
+ * deprecation notice); AI Lead Search replaced it for decision-maker sourcing.
+ */
+describe("the article prompt's decision-maker rule", () => {
+  it("leads with AI Lead Search and points at its KB page", () => {
+    expect(GENERATOR_SYSTEM_PROMPT).toContain("AI Lead Search");
+    expect(GENERATOR_SYSTEM_PROMPT).toContain("finding-b2b-decision-makers-telegram.md");
+  });
+
+  it("no longer recommends the DataNewton workflow", () => {
+    expect(GENERATOR_SYSTEM_PROMPT).not.toMatch(/DataNewton/i);
+    expect(GENERATOR_SYSTEM_PROMPT).not.toContain("@crmchatcontactbot");
+  });
+
+  it("still keeps group parsing secondary for these topics", () => {
+    expect(GENERATOR_SYSTEM_PROMPT).toMatch(/group parsing as a complementary secondary approach/);
+  });
+});
