@@ -181,7 +181,9 @@ export async function seedTopics(
   //    exchanges) would otherwise retrieve noise and produce generic topics.
   const pinned = (opts.kbHints ?? [])
     .map((f) => getKBArticle(f))
-    .filter((a): a is NonNullable<typeof a> => a !== undefined);
+    .filter((a): a is NonNullable<typeof a> => a !== undefined)
+    // A deprecated hint resolves to its replacement, which may also be hinted.
+    .filter((a, i, all) => all.findIndex((b) => b.filename === a.filename) === i);
   const pinnedNames = new Set(pinned.map((p) => p.filename));
   const searched = searchKB(`${audience} ${opts.subniche ?? ""}`.trim(), 5).filter(
     (r) => !pinnedNames.has(r.filename)
