@@ -17,15 +17,13 @@ RUN npm run build
 # Remove dev dependencies after build
 RUN npm prune --omit=dev
 
-# Copy knowledge base and schema
-COPY knowledge/ ./knowledge/
+# Copy schema
 COPY src/db/schema.sql ./dist/db/schema.sql
 
 # Create data directory for SQLite
 RUN mkdir -p data
 
 ENV NODE_ENV=production
-ENV KB_PATH=./knowledge
 ENV DATABASE_PATH=./data/seo-engine.db
 
 EXPOSE 3000
