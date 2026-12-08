@@ -231,7 +231,7 @@ export const DEFAULT_NICHES: Niche[] = [
       "conference and event teams",
       "market makers",
     ],
-    kb_hints: ["industry-web3-crypto.md", "product-web3-database.md"],
+    kb_hints: ["industry-web3-crypto.md", "finding-b2b-decision-makers-telegram.md"],
     probation: false,
   },
   {

@@ -108,6 +108,13 @@ describe("the article prompt's decision-maker rule", () => {
     expect(GENERATOR_SYSTEM_PROMPT).not.toContain("@crmchatcontactbot");
   });
 
+  // The standalone Web3 database is now part of AI Lead Search Worldwide mode.
+  it("sends Web3 prospecting to AI Lead Search, not the old Web3 database page", () => {
+    const web3Rule = GENERATOR_SYSTEM_PROMPT.split("\n").find((l) => l.startsWith("- For Web3/crypto/blockchain"));
+    expect(web3Rule).toContain("AI Lead Search");
+    expect(web3Rule).toContain("never link https://crmchat.ai/web3-database");
+  });
+
   it("still keeps group parsing secondary for these topics", () => {
     expect(GENERATOR_SYSTEM_PROMPT).toMatch(/group parsing as a complementary secondary approach/);
   });

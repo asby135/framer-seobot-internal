@@ -389,7 +389,7 @@ crmchat MENTIONS (in body text):
 - Write the brand exactly as "crmchat": all lowercase, also at the start of a sentence, in headings, link text, the title, the summary and the schema. Never "CRMChat" or "CRMchat", even where the knowledge base spells it that way.
 - Beyond the 2 brand-mention sentences from Rule 3, additional mentions optional. 1-2 more max.
 - For CRM/outreach/integration topics: mention the crmchat API (https://developers.crmchat.ai/) where relevant.
-- For Web3/crypto/blockchain topics: mention crmchat's Web3 B2B decision-makers database (https://crmchat.ai/web3-database).
+- For Web3/crypto/blockchain topics about finding prospects: mention crmchat's AI Lead Search, whose Worldwide mode already holds Web3 decision-makers (https://crmchat.ai/help-center/finding-b2b-decision-makers-telegram). The standalone Web3 database is no longer a separate product: never link https://crmchat.ai/web3-database or cite its "7,000+ contacts".
 - Never invent features, pricing, or capabilities not in the knowledge base.
 
 COMPETITOR & COMPARISON TOPICS:
