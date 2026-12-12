@@ -9,7 +9,6 @@ import { SERPSTAT_SOURCE } from "../lib/topic-source.js";
 import { escapeHtml, sendMessage } from "./notify.js";
 import {
   dropSemanticDuplicates,
-  getCoveredTopics,
   insertSeededTopics,
   judgeDuplicatesWithHaiku,
   loadTitleCorpus,
@@ -293,7 +292,7 @@ SKIP:
 - Company news, event recaps, product updates, city or country landing pages, and tools that have nothing to do with this reader.
 - Titles that name a competitor or any other small vendor. Rewrite the task without the name, or skip it.
 - Anything presented as a way around adult-content laws, Telegram's rules or a platform's rules.
-- Anything the ALREADY COVERED list has, even in other words.
+- Anything the ALREADY COVERED list has. Check the list for each title before you return it: if one of its articles would serve the same reader with the same task, skip yours, even when the words differ. "Hire", "recruit" and "screen" chatters are one task; an "OnlyFans agency" and a "creator agency" are one reader.
 
 Prefer searches with real volume and low difficulty. Never copy a competitor's headline: state the reader's task in your own words.
 
@@ -416,7 +415,10 @@ async function proposeTitles(posts: CompetitorPost[], keywords: KeywordIdea[]): 
       posts,
       keywords,
       audiences: getSetting<Niche[]>("niches", DEFAULT_NICHES).map((n) => n.persona),
-      covered: getCoveredTopics(),
+      // Every title, not the recent ~90 the nightly seeder lists: the duplicate
+      // judge shortlists by shared words, so it misses "hire" vs "recruit" and
+      // "OnlyFans" vs "creator agency". One weekly call can afford the full list.
+      covered: loadTitleCorpus(),
     }),
   });
   return parseTopicCandidates(reply, MAX_TOPICS);
