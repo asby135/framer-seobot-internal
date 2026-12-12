@@ -20,6 +20,7 @@ import { settings as settingsRoute } from "./routes/settings.js";
 import { autopilot as autopilotRoute } from "./routes/autopilot.js";
 import {
   buildGateHandlers,
+  createCompetitorRunner,
   createNightlyRunner,
   ensureDefaultSettings,
   registerArticleReadyHandler,
@@ -140,6 +141,8 @@ const runner = autopilotEnabled ? createNightlyRunner() : null;
 
 if (runner) {
   runner.start();
+  // Not in a rehearsal: it writes topics and messages the group.
+  if (process.env.SCHEDULER_DRY_RUN !== "1") createCompetitorRunner().start();
   logger.info(
     { dryRun: process.env.SCHEDULER_DRY_RUN === "1" },
     "Autopilot enabled"

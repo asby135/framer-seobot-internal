@@ -14,6 +14,7 @@ import { createRunner, localDateKey, type Runner } from "./scheduler.js";
 import { createGateHandlers, type KeywordRow, type ArticleRow } from "./gates.js";
 import { runNightly, type TitleProposal } from "./autopilot.js";
 import { poolTarget } from "./selection.js";
+import { runCompetitorCheckLive, weeklyLastRun } from "./competitor-topics.js";
 import { buildDigest, buildKeyboard, sendMessage, sendDocument, editMessage, alert, escapeHtml } from "./notify.js";
 import { sourceTag } from "../lib/topic-source.js";
 import { setArticleReadyHandler, setGenerationCrashHandler, setTranslationCompleteHandler, enqueueTranslation } from "./queue.js";
@@ -984,6 +985,26 @@ export function createNightlyRunner(): Runner {
     onExhausted: alert,
     job: async () => {
       await runNightlyScheduled(process.env.SCHEDULER_DRY_RUN === "1");
+    },
+  });
+}
+
+/** Hours before the evening digest, so this week's topics are in the same night's queue. */
+const COMPETITOR_CHECK_LEAD_HOURS = 2;
+
+/** The weekly competitor check (competitor-topics.ts), on the digest's clock. */
+export function createCompetitorRunner(): Runner {
+  const timeZone = () => getSetting<string | null>("timezone", null) ?? undefined;
+  const today = () => localDateKey(new Date(), timeZone());
+  return createRunner({
+    name: "Weekly competitor check",
+    hour: () => Math.max(0, getSetting("scheduleHour", 20) - COMPETITOR_CHECK_LEAD_HOURS),
+    timeZone,
+    getLastRun: () => weeklyLastRun(getSetting<string | null>("competitorCheckDate", null), today()),
+    setLastRun: (date) => setSetting("competitorCheckDate", date),
+    onExhausted: alert,
+    job: async () => {
+      await runCompetitorCheckLive(today);
     },
   });
 }

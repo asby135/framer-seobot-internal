@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { seedTopics, insertSeededTopics } from "../services/seeder.js";
+import { runCompetitorCheckLive } from "../services/competitor-topics.js";
 import { getDb } from "../db/index.js";
 import { logger } from "../lib/logger.js";
 import { ASSIGNABLE_SOURCES, SERPSTAT_SOURCE } from "../lib/topic-source.js";
@@ -77,6 +78,20 @@ research.post("/seed", async (c) => {
   } catch (e) {
     const message = e instanceof Error ? e.message : "Unknown error";
     logger.error({ error: message, audience }, "Topic seeding failed");
+    return c.json({ error: message }, 500);
+  }
+});
+
+// Run the weekly competitor check now (services/competitor-topics.ts).
+//   ?dry_run=1 → returns the titles it would add and changes nothing
+research.post("/competitors", async (c) => {
+  const dryRun = c.req.query("dry_run") === "1";
+  try {
+    const result = await runCompetitorCheckLive(() => new Date().toISOString().slice(0, 10), dryRun);
+    return c.json({ status: "complete", dry_run: dryRun, ...result });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Unknown error";
+    logger.error({ error: message, dryRun }, "Competitor check failed");
     return c.json({ error: message }, 500);
   }
 });

@@ -4,6 +4,16 @@
  * Pure functions with an injected RNG so selection is deterministic under test.
  */
 
+import { SERPSTAT_SOURCE } from "../lib/topic-source.js";
+
+/**
+ * Digest slots kept for new Serpstat topics.
+ *
+ * They carry no niche, so the round-robin deals them as a single group: at most
+ * one of nine a night however many are waiting. The operator asked for three.
+ */
+export const SERPSTAT_SLOTS = 3;
+
 export interface PendingTopic {
   id: string;
   query: string;
@@ -125,9 +135,17 @@ export function selectTopics(
   const pool = usableTopics(topics, excludeNiches); // fresh array; caller unmutated
   const unoffered = pool.filter((t) => !alreadyOffered(t));
   const offered = pool.filter(alreadyOffered);
+  const serpstat = unoffered.filter((t) => t.source === SERPSTAT_SOURCE);
+  const others = unoffered.filter((t) => t.source !== SERPSTAT_SOURCE);
 
-  const picked = drawSpread(unoffered, count, rng);
-  if (picked.length < count) picked.push(...drawSpread(offered, count - picked.length, rng));
+  const picked = drawSpread(serpstat, Math.min(SERPSTAT_SLOTS, count), rng);
+  // Reserved slots nobody filled fall through to the rest. Serpstat topics
+  // beyond the reserve only fill a short night, ahead of repeats.
+  const reserved = new Set(picked);
+  for (const group of [others, serpstat.filter((t) => !reserved.has(t)), offered]) {
+    if (picked.length >= count) break;
+    picked.push(...drawSpread(group, count - picked.length, rng));
+  }
   return picked;
 }
 
@@ -148,13 +166,20 @@ export function selectTopics(
  * they used to be counted was a guard against seeding forever when every niche
  * is on probation; that guard now lives in the top-up loop, which stops
  * seeding a probationary niche once it has a sample waiting for review.
+ *
+ * Serpstat topics are excluded too: they have their own reserved slots, and a
+ * large import counted as runway would stop the seeder and turn whole digests
+ * over to Serpstat.
  */
 export function needsTopUp(
   topics: PendingTopic[],
   threshold: number,
   excludeNiches: Set<string> = new Set()
 ): boolean {
-  return usableTopics(topics, excludeNiches).filter((t) => !alreadyOffered(t)).length < threshold;
+  return (
+    usableTopics(topics, excludeNiches).filter((t) => !alreadyOffered(t) && t.source !== SERPSTAT_SOURCE).length <
+    threshold
+  );
 }
 
 /**

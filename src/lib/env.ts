@@ -22,6 +22,10 @@ export const env = {
   R2_BUCKET_NAME: process.env.R2_BUCKET_NAME || "seo-engine-assets",
   R2_PUBLIC_URL: process.env.R2_PUBLIC_URL || "",
 
+  // Serpstat API: the weekly competitor check (services/competitor-topics.ts).
+  // Without it the check still reads competitor sitemaps, but not keywords.
+  SERPSTAT_API_TOKEN: (process.env.SERPSTAT_API_TOKEN || "").trim(),
+
   // Screenshot API
   SCREENSHOT_API_KEY: process.env.SCREENSHOT_API_KEY || "",
 

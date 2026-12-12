@@ -520,7 +520,7 @@ It is NOT a repeat when it is a different task on the same subject — setting s
 
 For each item, report the existing title it repeats, copied exactly, or null.`;
 
-async function judgeDuplicatesWithHaiku(
+export async function judgeDuplicatesWithHaiku(
   items: Array<{ candidate: string; neighbors: string[] }>
 ): Promise<Array<string | null>> {
   const listing = items

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { selectTopics, needsTopUp, usableTopics, poolTarget, blockedNiches, type PendingTopic } from "./selection.js";
+import { selectTopics, SERPSTAT_SLOTS, needsTopUp, usableTopics, poolTarget, blockedNiches, type PendingTopic } from "./selection.js";
 
 const t = (id: string, source: string): PendingTopic => ({ id, query: `q-${id}`, source });
 
@@ -277,5 +277,50 @@ describe("blockedNiches", () => {
   it("never blocks topics with no niche", () => {
     // Hand-entered and plugin-seeded topics carry none; they stay selectable.
     expect(blockedNiches(new Set(), [t(null)]).size).toBe(0);
+  });
+});
+
+/**
+ * Serpstat topics carry no niche, so the round-robin saw them all as ONE group
+ * and gave them at most one slot of nine, however many were waiting.
+ */
+describe("selectTopics — slots reserved for Serpstat topics", () => {
+  const seeded = Array.from({ length: 40 }, (_, i): PendingTopic => ({
+    id: `s${i}`, query: `q${i}`, source: "seeded", niche: `n${i % 10}`,
+  }));
+  const serp = (n: number, proposedTitle: string | null = null) =>
+    Array.from({ length: n }, (_, i): PendingTopic => ({ id: `x${i}`, query: `x${i}`, source: "serpstat", proposedTitle }));
+  const fromSerpstat = (picked: PendingTopic[]) => picked.filter((p) => p.source === "serpstat").length;
+
+  it("gives them exactly the reserved slots when enough are waiting", () => {
+    for (let i = 0; i < 20; i++) {
+      const picked = selectTopics([...seeded, ...serp(12)], 9);
+      expect(picked).toHaveLength(9);
+      expect(fromSerpstat(picked)).toBe(SERPSTAT_SLOTS);
+    }
+  });
+
+  it("hands unused reserved slots to the other topics", () => {
+    const picked = selectTopics([...seeded, ...serp(1)], 9);
+    expect(picked).toHaveLength(9);
+    expect(fromSerpstat(picked)).toBe(1);
+  });
+
+  it("does not spend reserved slots on topics already offered", () => {
+    expect(fromSerpstat(selectTopics([...seeded, ...serp(12, "shown")], 9))).toBe(0);
+  });
+
+  it("fills a short night with extra Serpstat topics before repeats", () => {
+    const shown = seeded.map((t) => ({ ...t, proposedTitle: "shown" }));
+    expect(fromSerpstat(selectTopics([...shown, ...serp(12)], 9))).toBe(9);
+  });
+
+  it("never exceeds a night smaller than the reserve", () => {
+    expect(selectTopics([...seeded, ...serp(12)], 2)).toHaveLength(2);
+  });
+
+  it("does not count them as runway, or a big import would stop the seeder", () => {
+    expect(needsTopUp(serp(50), 20)).toBe(true);
+    expect(needsTopUp(seeded, 20)).toBe(false);
   });
 });

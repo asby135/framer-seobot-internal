@@ -114,3 +114,12 @@ CREATE TABLE IF NOT EXISTS framer_sync_state (
   hash      TEXT NOT NULL,
   synced_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Competitor articles the weekly check has already looked at, so each one is
+-- turned into a topic idea at most once (services/competitor-topics.ts).
+CREATE TABLE IF NOT EXISTS competitor_urls (
+  url        TEXT PRIMARY KEY,
+  domain     TEXT NOT NULL,
+  first_seen TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_competitor_urls_domain ON competitor_urls(domain);

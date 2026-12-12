@@ -61,6 +61,8 @@ export function shouldRun(now: Date, lastRunDate: string | null, hour: number, t
 }
 
 export interface RunnerConfig {
+  /** Names the job in logs and alerts. Defaults to "Nightly run". */
+  name?: string;
   job: () => Promise<void>;
   /**
    * The hour to run at. A function is re-read on every tick, so a change saved
@@ -95,6 +97,7 @@ export interface Runner {
 const DEFAULT_MAX_ATTEMPTS = 3;
 
 export function createRunner(config: RunnerConfig): Runner {
+  const name = config.name ?? "Nightly run";
   const now = config.now ?? (() => new Date());
   const maxAttempts = config.maxAttemptsPerDay ?? DEFAULT_MAX_ATTEMPTS;
 
@@ -127,12 +130,12 @@ export function createRunner(config: RunnerConfig): Runner {
     running = true;
     const startedAt = now();
     try {
-      logger.info({ date: localDateKey(startedAt, timeZone) }, "Nightly run starting");
+      logger.info({ date: localDateKey(startedAt, timeZone) }, `${name} starting`);
       await config.job();
       // Recorded only on success, so a failed night retries on the next tick
       // rather than being marked done.
       config.setLastRun(localDateKey(startedAt, timeZone));
-      logger.info("Nightly run complete");
+      logger.info(`${name} complete`);
     } catch (e) {
       const message = e instanceof Error ? e.message : "unknown";
       const exhausted = attempts >= maxAttempts;
@@ -140,15 +143,15 @@ export function createRunner(config: RunnerConfig): Runner {
       logger.error(
         { error: message, attempt: attempts, maxAttempts, exhausted },
         exhausted
-          ? "Nightly run failed and attempts are exhausted — giving up until tomorrow"
-          : "Nightly run failed — will retry on the next tick"
+          ? `${name} failed and attempts are exhausted — giving up until tomorrow`
+          : `${name} failed — will retry on the next tick`
       );
 
       if (exhausted && config.onExhausted) {
         // Only place the operator learns the night produced nothing. Without
         // it, a failed run is a log line nobody reads.
         await config.onExhausted(
-          `Nightly run failed ${attempts} times and gave up. Last error: ${message}`
+          `${name} failed ${attempts} times and gave up. Last error: ${message}`
         );
       }
     } finally {
@@ -163,7 +166,7 @@ export function createRunner(config: RunnerConfig): Runner {
       interval = setInterval(() => void tick(), TICK_INTERVAL_MS);
       // Check immediately on boot so a run missed during downtime is caught.
       void tick();
-      logger.info({ hour: typeof config.hour === "function" ? config.hour() : config.hour, timeZone: config.timeZone?.() ?? "process" }, "Scheduler started");
+      logger.info({ hour: typeof config.hour === "function" ? config.hour() : config.hour, timeZone: config.timeZone?.() ?? "process" }, `Scheduler started: ${name}`);
     },
     stop() {
       if (interval) {
