@@ -294,6 +294,7 @@ SKIP:
 - Anything presented as a way around adult-content laws, Telegram's rules or a platform's rules.
 - Anything the ALREADY COVERED list has. Check the list for each title before you return it: if one of its articles would serve the same reader with the same task, skip yours, even when the words differ. "Hire", "recruit" and "screen" chatters are one task; an "OnlyFans agency" and a "creator agency" are one reader.
 
+Each title must be a different task: when several searches lead to the same article, return one title for all of them.
 Prefer searches with real volume and low difficulty. Never copy a competitor's headline: state the reader's task in your own words.
 
 ${TITLE_RULES}
