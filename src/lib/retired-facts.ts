@@ -4,8 +4,9 @@ import { sentences } from "./research-notes.js";
  * Facts about crmchat that used to be true and are still in published articles.
  *
  * The knowledge base is corrected in one place; the articles written from its
- * old version are not. In December 2026 the safe cold-message limit went from
- * 15 a day to 10, and about 25 live articles kept recommending the old one.
+ * old version are not. In December 2026 live articles still recommended 20-50
+ * cold messages a day per account, against 5 (15 with Telegram Premium) in the
+ * knowledge base.
  *
  * WHEN A FACT CHANGES IN THE KNOWLEDGE BASE, ADD IT HERE. New drafts are then
  * checked against it, and GET /api/articles/content-audit lists every article
@@ -20,7 +21,7 @@ export interface RetiredFact {
 }
 
 /** Highest cold-message count per account per day we recommend (Premium, second month on). */
-const MAX_COLD_PER_DAY = 10;
+const MAX_COLD_PER_DAY = 15;
 
 const COLD = /cold|premium|stranger|unsolicited|first[- ](?:touch|contact)|new (?:contacts|leads|dms)|outreach|outbound|touchpoint|per account|\/account|холодн|незнаком|новы[а-яё]+ контакт|на (?:один )?аккаунт|с (?:одного )?аккаунта|аутрич/i;
 /** A count of messages a day: "15 cold messages per day", "10–15/day", "15-message daily cap", "15 на аккаунт". */
@@ -50,7 +51,15 @@ export const RETIRED_FACTS: RetiredFact[] = [
   {
     id: "cold-limit",
     matches: statesHighColdLimit,
-    now: "The safe cold limit is 5 messages per account per day without Telegram Premium. With Premium, 5 a day in the first month and up to 10 a day from the second.",
+    now: "The safe cold limit is 5 messages per account per day without Telegram Premium. With Premium, 5 a day in the first month and up to 15 a day from the second.",
+  },
+  {
+    // December 2026: for a few days the Premium ceiling was 10.
+    id: "cold-limit-10",
+    matches: (s) =>
+      /premium/i.test(s) &&
+      /(?:up to|to|maximum of|max(?:imum)?:?|ceiling of|до|максимум) 10(?![\d.,%]| ?(?:accounts|reminders|photos|аккаунт))[^.]{0,60}(?:second month|month 2|a day|per day|\/ ?day|второго месяца|в день)/i.test(s),
+    now: "With Telegram Premium the limit is up to 15 cold messages a day from the second month. Without it, 5.",
   },
   {
     id: "premium-required",

@@ -11,7 +11,7 @@ beforeAll(async () => {
     `INSERT INTO articles (id, title, slug, category, summary, content, schema_jsonld, status, flags)
      VALUES (?, ?, ?, 'guides', ?, ?, '', ?, '{}')`
   );
-  add.run("a1", "Old limit", "old-limit", "Fine.", "<p>Premium raises cold messages to 15 a day.</p>", "published");
+  add.run("a1", "Old limit", "old-limit", "Fine.", "<p>Premium raises cold messages to 30 a day.</p>", "published");
   add.run("a2", "Clean", "clean", "Fine.", "<p>Start at 5 cold messages a day.</p>", "published");
   add.run("a3", "Note in summary", "note", "Prices were not verified.", "<p>Fine.</p>", "draft");
   add.run("a4", "Rejected", "rejected", "", "<p>Cap cold messages at 15 per day.</p>", "rejected");

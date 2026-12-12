@@ -144,9 +144,8 @@ articles.get("/schema-audit", (c) => {
  * states a fact about crmchat that is no longer true, in English or Russian.
  *
  * New drafts are checked as they are written. This is for the ones already out:
- * an article is never re-read when the knowledge base changes, so the old
- * 15-a-day cold limit stayed on about 25 live pages after it became 10. After
- * adding a fact to RETIRED_FACTS, this is the worklist.
+ * an article is never re-read when the knowledge base changes. After adding a
+ * fact to RETIRED_FACTS, this is the worklist.
  */
 articles.get("/content-audit", (c) => {
   const db = getDb();
