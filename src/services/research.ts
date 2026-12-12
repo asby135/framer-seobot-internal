@@ -125,17 +125,25 @@ export function parseResearchBrief(text: string): ResearchBrief | null {
   return { facts, tools, unverified };
 }
 
-/** The fact sheet as the block the article prompt receives. */
+/**
+ * The fact sheet as the block the article prompt receives.
+ *
+ * `unverified` is left out on purpose. It used to go in under "Could not verify
+ * (do NOT state these as fact)", and the writer, given a list of 4-9 subjects
+ * it must not assert, reported them to the reader instead: "No primary legal
+ * source was checked", "Only MetaTrader's definition is verified here". A
+ * subject the writer never hears about cannot be narrated. The list is logged.
+ */
 export function renderResearchBrief(brief: ResearchBrief): string {
   const lines: string[] = [];
   if (brief.tools.length) {
-    lines.push("Tools (each checked on its own site):");
+    lines.push("Tools:");
     for (const t of brief.tools) {
       const parts = [
         `${t.name} (${t.url})`,
         t.job && `job: ${t.job}`,
         t.difference && `main difference: ${t.difference}`,
-        t.pricing ? `starting price: ${t.pricing} [source: ${t.pricing_url}]` : "price: not published, say so and point readers to the vendor by name",
+        t.pricing ? `starting price: ${t.pricing} [source: ${t.pricing_url}]` : "price: the vendor lists none",
         t.limitation && `limitation: ${t.limitation}`,
         t.telegram && `Telegram: ${t.telegram}`,
       ].filter(Boolean);
@@ -145,10 +153,6 @@ export function renderResearchBrief(brief: ResearchBrief): string {
   if (brief.facts.length) {
     lines.push("Facts:");
     for (const f of brief.facts) lines.push(`- ${f.claim} [source: ${f.source_url}]`);
-  }
-  if (brief.unverified.length) {
-    lines.push("Could not verify (do NOT state these as fact):");
-    for (const u of brief.unverified) lines.push(`- ${u}`);
   }
   return lines.join("\n");
 }
@@ -204,7 +208,7 @@ export async function researchTopic(query: string, depth: ResearchDepth): Promis
       return "";
     }
     logger.info(
-      { query, depth, tools: brief.tools.length, facts: brief.facts.length, unverified: brief.unverified.length },
+      { query, depth, tools: brief.tools.length, facts: brief.facts.length, unverified: brief.unverified },
       "Research complete"
     );
     return renderResearchBrief(brief);

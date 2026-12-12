@@ -1,3 +1,6 @@
+import { findResearchNotes, plainText } from "./research-notes.js";
+import { findRetiredFacts } from "./retired-facts.js";
+
 /**
  * The writing guide's checkable rules, run over a generated article body.
  *
@@ -152,35 +155,29 @@ export function lintArticle(html: string, opts: GuideLintOptions): string[] {
     issues.push(`Name or link the source of every number; ${unsourced.length} block(s) have none, e.g. "${clip(unsourced[0])}".`);
   }
 
-  // 11. Notes from the research step written into the article. Three batches
-  // in a row (Nov 2026) shipped lines such as "I could not verify its
-  // pricing", "I picked these tools" and "not confirmed here": the writer's
-  // working notes, in the first person, telling the reader what was not
-  // checked. Flagged so the revision pass states the fact or drops it.
-  const RESEARCH_NOTE = new RegExp(
-    [
-      /\bI (?:could not|couldn't|was unable to|picked|chose|selected|did not find|didn't find|found no|checked)\b/.source,
-      /\bnot (?:confirmed|verified) here\b|\bcould not (?:be )?verif(?:y|ied)\b|\b(?:was|were|is) not verifiable\b/.source,
-      /\bper the research\b|\bresearch (?:reviewed|block)\b|\bfact sheet\b/.source,
-      // Notes about what the article could not source, missed by the above in
-      // Nov 2026: "this piece does not quote…", "was not confirmed",
-      // "no public study from the last 12 months", "not a sourced benchmark".
-      /\bthis (?:article|piece|guide|post) (?:does not|doesn't) (?:quote|cover|include|list|give)\b/.source,
-      /\b(?:verified|confirmed) for this (?:article|piece)\b|\b(?:was|were|is|are) not (?:independently )?confirmed\b/.source,
-      /\bdid not confirm whether\b|\bno (?:public|primary) (?:study|source|data|benchmark)\b/.source,
-      /\bfrom the last 12 months\b|\bnot a sourced\b/.source,
-      // Dec 2026 (Telethon vs Pyrogram): "No primary-source benchmark shows…",
-      // "…was found, so no honest claim of one being faster can be made."
-      /\bno (?:public|primary)[- ]source (?:study|data|benchmark)\b|\bno honest claim\b|\bno (?:study|benchmark|source) was found\b/.source,
-    ].join("|"),
-    "i"
-  );
-  const notes = plain.split(/(?<=[.!?])\s+/).filter((s) => RESEARCH_NOTE.test(s));
+  // 11. Research notes and retired facts.
+  issues.push(...leakIssues(body));
+
+  return issues;
+}
+
+/**
+ * Two things no reader-facing field may contain: notes about how the article
+ * was researched, and facts about crmchat that are no longer true. Separate
+ * from lintArticle because the summary and the FAQ schema carry text too, and
+ * both shipped leaks that a check of the body alone never saw.
+ */
+export function leakIssues(html: string): string[] {
+  const plain = plainText(html);
+  const issues: string[] = [];
+  const notes = findResearchNotes(plain);
   if (notes.length) {
     issues.push(
-      `Remove notes about the research process (first person or "not confirmed/verified"); state the fact or leave it out. ${notes.length} found, e.g. "${clip(notes[0])}".`
+      `Remove notes about the research process: what was or was not checked, confirmed or published is not for the reader. State the fact, or drop the sentence with its subject. ${notes.length} found: ${notes.slice(0, 5).map((n) => `"${clip(n)}"`).join(", ")}.`
     );
   }
-
+  for (const hit of findRetiredFacts(plain)) {
+    issues.push(`Outdated fact: "${clip(hit.sentence)}". Now: ${hit.now}`);
+  }
   return issues;
 }

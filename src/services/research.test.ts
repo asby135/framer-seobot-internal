@@ -43,12 +43,16 @@ describe("parseResearchBrief", () => {
 });
 
 describe("renderResearchBrief", () => {
-  it("puts the source next to every price and fact, and marks the unverified", () => {
+  it("puts the source next to every price and fact", () => {
     const out = renderResearchBrief(parseResearchBrief(JSON.stringify(sheet))!);
     expect(out).toContain("starting price: $29/month [source: https://acme.example/pricing]");
-    expect(out).toContain("price: not published");
+    expect(out).toContain("price: the vendor lists none");
     expect(out).toContain("[source: https://telegram.org/faq]");
-    expect(out).toMatch(/do NOT state these as fact[\s\S]*user count/);
+  });
+
+  it("keeps the unverified list from the writer, who would report it to the reader", () => {
+    const out = renderResearchBrief(parseResearchBrief(JSON.stringify(sheet))!);
+    expect(out).not.toMatch(/user count|verif|checked/i);
   });
 });
 

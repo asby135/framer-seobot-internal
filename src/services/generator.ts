@@ -6,11 +6,11 @@ import { generateThumbnail, processScreenshots } from "./assets.js";
 import { queryToSlug, uniqueSlug } from "../lib/utils.js";
 import { env } from "../lib/env.js";
 import { logger } from "../lib/logger.js";
-import { sanitizeJsonLd } from "../lib/jsonld.js";
+import { faqText, sanitizeJsonLd } from "../lib/jsonld.js";
 import { namesCompetitor } from "../lib/competitors.js";
 import { normalizeBrand } from "../lib/brand.js";
 import { callJson, MODELS } from "../lib/claude.js";
-import { lintArticle } from "../lib/guide-lint.js";
+import { leakIssues, lintArticle } from "../lib/guide-lint.js";
 import { researchTopic, type ResearchDepth } from "./research.js";
 import { findBrokenLinks } from "./link-check.js";
 import { unwrapDisallowedLinks } from "../lib/outbound-links.js";
@@ -92,7 +92,7 @@ export async function generateArticle(
     // Step 3a: The writing guide's countable rules. One revision pass on the
     // problems found; what survives goes to the operator with the article.
     const needsTable = ["tops", "comparison"].includes(articleTypeOf(query));
-    let guideIssues = lintArticle(article.content, { needsTable });
+    let guideIssues = guideIssuesOf(article, needsTable);
     // Broken internal links and a wrong length are fixable in the same pass.
     const fixable = runQualityChecks(article, query, existingSlugs).filter((i) => /^(Broken internal link|Article too (long|short))/.test(i));
     if (guideIssues.length > 0 || fixable.length > 0) {
@@ -102,7 +102,7 @@ export async function generateArticle(
         return null;
       });
       if (revised) {
-        const after = lintArticle(revised.content, { needsTable });
+        const after = guideIssuesOf(revised, needsTable);
         // Never trade a draft for a revision that broke more than it fixed.
         if (after.length <= guideIssues.length) {
           article = revised;
@@ -110,6 +110,22 @@ export async function generateArticle(
         }
         logger.info({ query, remaining: guideIssues }, "Guide revision done");
       }
+    }
+
+    // Research notes and outdated facts get a second, narrow pass: unlike a
+    // long sentence or a missing table, they must not reach the reader.
+    const leaks = articleLeaks(article);
+    if (leaks.length > 0) {
+      const cleaned = await reviseArticle(article, leaks, research, approvedTitle, existingArticles).catch((e) => {
+        logger.warn({ query, error: e instanceof Error ? e.message : "unknown" }, "Leak revision failed — keeping the draft");
+        return null;
+      });
+      const after = cleaned ? guideIssuesOf(cleaned, needsTable) : [];
+      if (cleaned && articleLeaks(cleaned).length < leaks.length && after.length <= guideIssues.length) {
+        article = cleaned;
+        guideIssues = after;
+      }
+      logger.info({ query, before: leaks.length, after: articleLeaks(article).length }, "Leak revision done");
     }
 
     // Step 3b: Quality checks
@@ -197,6 +213,23 @@ export async function generateArticle(
       flags: { error: message },
     };
   }
+}
+
+/** Research notes and outdated facts anywhere the reader or a search engine sees them. */
+export function articleLeaks(article: Pick<GeneratedArticle, "summary" | "content" | "schema_jsonld">): string[] {
+  return [...leakIssues(article.content), ...fieldLeaks(article)];
+}
+
+/** The same check for the two text fields beside the body. */
+function fieldLeaks(article: Pick<GeneratedArticle, "summary" | "schema_jsonld">): string[] {
+  return [
+    ...leakIssues(article.summary ?? "").map((i) => `In the summary: ${i}`),
+    ...leakIssues(faqText(article.schema_jsonld)).map((i) => `In the FAQ schema: ${i}`),
+  ];
+}
+
+function guideIssuesOf(article: GeneratedArticle, needsTable: boolean): string[] {
+  return [...lintArticle(article.content, { needsTable }), ...fieldLeaks(article)];
 }
 
 // --- Claude API calls with retry ---
@@ -337,6 +370,7 @@ FACTS AND NUMBERS:
 - No source, no number. Never invent illustrative numbers ("4,000 installs", "a 14,000-line repo").
 - Prices and features of other tools come only from their official pages. A vendor's claim about itself ("saves 30% vs competitors") is not a fact: leave it out.
 - Never attribute integrations, markets or customers to a product unless the source says so.
+- The reader never sees how the article was researched. Do not write what was or was not checked, verified, confirmed, found or published, in any person ("not confirmed here", "no primary source was found", "this article does not state", "the knowledge base says"). If the sources are silent on a subject, leave the subject out. Where a rule really can change, name who sets it and what to look at ("Visa sets the thresholds"), without saying you did not check.
 - Be specific instead of generic: not "saves time" but what is saved, and how much, if sourced.
 
 STYLE BANS:
@@ -370,7 +404,7 @@ The target keyword is the basis. Don't change the topic — but FIRST classify t
 
 4. TOP / LISTICLE — looks like "best X", "top X tools", "X tools for Y".
    - 1,000-1,800 words.
-   - Right after the intro: a comparison table of every product, 3-5 columns of selection criteria. Then 1-3 sentences on how the products were chosen.
+   - Right after the intro: a comparison table of every product, 3-5 columns of selection criteria. Then 1-3 sentences on what the reader should compare them on (job, price, limits).
    - One <h2> per product. Start each description with the product's main difference, never "X is a platform that...".
    - Vary the descriptions: a different order of blocks and a different length for each. Not every product gets the same bullet template.
    - Each product says who it fits AND when it does not fit. A list where everything has only upsides reads as an ad.
@@ -395,7 +429,7 @@ crmchat MENTIONS (in body text):
 COMPETITOR & COMPARISON TOPICS:
 Some topics name a competitor (e.g. "crmchat vs nReach", "Vtiger Telegram integration setup guide"). When the topic involves a competitor:
 - Whenever the article gives prices of other tools (in text or a table), give crmchat's real price next to them, taken from the crmchat pricing page in the knowledge base (Starter free; Personal and Team prices as listed there) and named as "per crmchat's pricing page". Never write "see the crmchat site" or "check crmchat for pricing" for crmchat itself.
-- If a "VERIFIED RESEARCH" block is provided in the user message, treat it as the source of truth for competitor facts. If a fact (especially pricing) is NOT in that block, do NOT state it as fact — write "check their site for current details" instead of inventing a number.
+- If a "VERIFIED RESEARCH" block is provided in the user message, treat it as the source of truth for competitor facts. If a fact (especially pricing) is NOT in that block, leave it out: no invented number, and no sentence saying it is missing. When a tool's price is not in the block, its table cell reads "On request".
 - For "X vs crmchat" topics: write an honest, balanced comparison. Do not disparage the competitor. Let crmchat win on the dimensions that genuinely matter — Telegram-native depth, no integration overhead — a fair comparison that lands favorably, never a hit piece.
 - For "competitor + task/integration" topics (e.g. "Vtiger Telegram integration"): genuinely help the reader accomplish the task — that usefulness is what earns the citation. Then include crmchat as a natural reframe: "...or skip the integration overhead entirely, since crmchat is built on Telegram natively." An honest reframe, not a tacked-on ad.
 - For "competitor + pricing/cost/plans/fees" topics (e.g. "Manychat pricing", "Vtiger cost", "amoCRM plans"): the vendor's own page ALWAYS ranks #1 on Google for these queries — you cannot outrank Manychat.com for "Manychat pricing". Win AEO instead by reframing the title into a citable shape. Pick ONE:
@@ -448,7 +482,7 @@ export function editingInstructionsBlock(instructions: string | undefined): stri
 /** The research block for the article prompt, or nothing when research found nothing. */
 function researchBlock(research: string): string {
   return research
-    ? `\nVERIFIED RESEARCH (checked on the web today; the only source for claims about other products and for any number not from the crmchat knowledge base; name each number's source in the same sentence or table cell, and link it only if it is Telegram's own documentation or a public body, never another company's site):\n${research}`
+    ? `\nVERIFIED RESEARCH (the only source for claims about other products and for any number not from the crmchat knowledge base; name each number's source in the same sentence or table cell, and link it only if it is Telegram's own documentation or a public body, never another company's site):\n${research}`
     : "";
 }
 

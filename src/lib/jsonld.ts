@@ -101,3 +101,13 @@ export function faqVerdict(raw: string | null | undefined): FaqVerdict {
 
   return answered.length >= MIN_FAQ_PAIRS ? "ok" : "thin";
 }
+
+/** Every question and answer in a FAQPage as plain text, or "" when there is none. */
+export function faqText(raw: string | null | undefined): string {
+  if (faqVerdict(raw) === "missing" || faqVerdict(raw) === "invalid") return "";
+  const entries = (JSON.parse(raw!) as { mainEntity?: unknown }).mainEntity;
+  if (!Array.isArray(entries)) return "";
+  return entries
+    .map((q: { name?: string; acceptedAnswer?: { text?: string } }) => `${q?.name ?? ""} ${q?.acceptedAnswer?.text ?? ""}`)
+    .join("\n");
+}

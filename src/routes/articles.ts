@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { nanoid } from "nanoid";
 import { getDb } from "../db/index.js";
-import { faqVerdict, sanitizeJsonLd } from "../lib/jsonld.js";
+import { faqText, faqVerdict, sanitizeJsonLd } from "../lib/jsonld.js";
 import { buildGateHandlers, resyncPublishedArticle } from "../services/bootstrap.js";
 import { sanitizeHTML } from "../services/generator.js";
 import {
@@ -12,6 +12,8 @@ import {
 } from "../services/queue.js";
 import { LOCALES, translateArticle } from "../services/translator.js";
 import { logger } from "../lib/logger.js";
+import { findResearchNotes, plainText } from "../lib/research-notes.js";
+import { findRetiredFacts } from "../lib/retired-facts.js";
 import { unwrapDisallowedLinks, disallowedLinkHosts } from "../lib/outbound-links.js";
 
 const articles = new Hono();
@@ -135,6 +137,44 @@ articles.get("/schema-audit", (c) => {
     // Capped: this is a worklist to act on, not a data dump.
     articles: Object.fromEntries(Object.entries(buckets).map(([k, v]) => [k, v.slice(0, 50)])),
   });
+});
+
+/**
+ * Every live or waiting article that tells the reader how it was researched, or
+ * states a fact about crmchat that is no longer true, in English or Russian.
+ *
+ * New drafts are checked as they are written. This is for the ones already out:
+ * an article is never re-read when the knowledge base changes, so the old
+ * 15-a-day cold limit stayed on about 25 live pages after it became 10. After
+ * adding a fact to RETIRED_FACTS, this is the worklist.
+ */
+articles.get("/content-audit", (c) => {
+  const db = getDb();
+  type Row = { id: string; slug: string; status: string; summary: string | null; content: string | null; schema_jsonld: string | null };
+  const where = "a.status IN ('published', 'draft', 'review')";
+  const en = db
+    .prepare(`SELECT a.id, a.slug, a.status, a.summary, a.content, a.schema_jsonld FROM articles a WHERE ${where}`)
+    .all() as Row[];
+  const ru = db
+    .prepare(
+      `SELECT a.id, a.slug, a.status, t.summary, t.content, t.schema_jsonld
+       FROM article_translations t JOIN articles a ON a.id = t.article_id
+       WHERE ${where} AND t.locale = 'ru'`
+    )
+    .all() as Row[];
+
+  const findings = (rows: Row[], locale: "en" | "ru") =>
+    rows.flatMap((r) => {
+      const plain = [r.summary ?? "", plainText(r.content ?? ""), faqText(r.schema_jsonld)].join("\n");
+      const notes = [...new Set(findResearchNotes(plain, locale))];
+      const facts = findRetiredFacts(plain).map(({ id, sentence }) => ({ id, sentence }));
+      return notes.length || facts.length
+        ? [{ id: r.id, slug: r.slug, status: r.status, locale, notes, retired_facts: facts }]
+        : [];
+    });
+
+  const articles = [...findings(en, "en"), ...findings(ru, "ru")];
+  return c.json({ checked: en.length, with_findings: new Set(articles.map((a) => a.id)).size, articles });
 });
 
 articles.get("/:id", (c) => {
