@@ -22,15 +22,15 @@ export interface RetiredFact {
 /** Highest cold-message count per account per day we recommend (Premium, second month on). */
 const MAX_COLD_PER_DAY = 10;
 
-const COLD = /cold|premium|stranger|unsolicited|first[- ](?:touch|contact)|new (?:contacts|leads|dms|outreach)|outbound|per account|\/account|холодн|незнаком|новы[а-яё]+ контакт|на (?:один )?аккаунт|с (?:одного )?аккаунта|аутрич/i;
+const COLD = /cold|premium|stranger|unsolicited|first[- ](?:touch|contact)|new (?:contacts|leads|dms)|outreach|outbound|touchpoint|per account|\/account|холодн|незнаком|новы[а-яё]+ контакт|на (?:один )?аккаунт|с (?:одного )?аккаунта|аутрич/i;
 /** A count of messages a day: "15 cold messages per day", "10–15/day", "15-message daily cap", "15 на аккаунт". */
 const DAILY =
   /(?<![\d.,$€×x+])(?:\d{1,2} ?(?:-|–|—|to|до) ?)?(\d{2})(?![\d.,]\d|\d|\+? ?(?:%|percent|minute|second|hour|word|character|day|week|month|account|team|people|randomi|action|минут|секунд|час|слов|символ|дн|недел|месяц|аккаунт|человек|рандом|действ))([^.;:,]{0,60}?)(?:a day|per day|daily|\/ ?day|per account|\/ ?account|в день|в сутки|ежедневно|\/ ?день|на (?:один )?аккаунт)/gi;
 /** Around the figure: warm contacts, warmup actions or somebody else's limit. */
-const OTHER_SUBJECT = /warm (?:contact|lead|list|re-)|т[её]пл[а-яё]+ (?:контакт|лид|баз)|action|действи|chatted|talked to|общались|переписывались|xreacher|telegrin|its (?:own )?faq|в его faq|read|group|групп|conversation|диалог/i;
+const OTHER_SUBJECT = /warm (?:contact|lead|list|re-)|т[её]пл[а-яё]+ (?:контакт|лид|баз)|action|действи|chatted|talked to|общались|переписывались|xreacher|telegrin|its (?:own )?faq|в его faq|read|group|групп|conversation|диалог|переписок|разговор|meeting|встреч|-person/i;
 /** "Jumping to 30 a day is the fastest way to get banned" warns, it does not recommend. */
 const WARNING = /\bjump|blast|spike|fastest way|suddenly|скач|резк|верный способ|быстрый способ|внезапно/i;
-const CONSEQUENCE = /^[^.,;]{0,50}\b(?:will get|gets?) (?:reported|flagged|banned|restricted)/i;
+const CONSEQUENCE = /^[^.,;]{0,50}\b(?:will get|gets?) (?:reported|flagged|banned|restricted)|(?:флаг|быстро (?:получ|попад)|быстро получит|жалоб|не похож)/i;
 
 /** A cold-message limit above what we recommend, stated as advice. */
 function statesHighColdLimit(sentence: string): boolean {
@@ -40,7 +40,7 @@ function statesHighColdLimit(sentence: string): boolean {
     if (figure <= MAX_COLD_PER_DAY || figure > 60) continue;
     const rest = sentence.slice(m.index + m[0].length);
     const around = sentence.slice(Math.max(0, m.index - 70), m.index) + m[0] + rest.slice(0, 45).split(/[,;]/)[0];
-    if (OTHER_SUBJECT.test(around) || CONSEQUENCE.test(rest) || (figure >= 20 && WARNING.test(sentence))) continue;
+    if (OTHER_SUBJECT.test(around) || CONSEQUENCE.test(rest.replace(/^[^,.]*, /, "")) || CONSEQUENCE.test(rest) || (figure >= 20 && WARNING.test(sentence))) continue;
     return true;
   }
   return false;
@@ -51,6 +51,13 @@ export const RETIRED_FACTS: RetiredFact[] = [
     id: "cold-limit",
     matches: statesHighColdLimit,
     now: "The safe cold limit is 5 messages per account per day without Telegram Premium. With Premium, 5 a day in the first month and up to 10 a day from the second.",
+  },
+  {
+    id: "premium-required",
+    matches: (s) =>
+      /premium (?:is|as) (?:a )?(?:required|mandatory|must)|requires? telegram premium|always (?:buy|purchase) telegram premium|premium (?:обязателен|необходим|требуется)/i.test(s) &&
+      !/не обязател|not (?:required|mandatory)/i.test(s),
+    now: "Telegram Premium is recommended for outreach accounts, not required.",
   },
   {
     id: "account-age",

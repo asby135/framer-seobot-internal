@@ -33,6 +33,9 @@ describe("findRetiredFacts", () => {
     expect(ids("Accounts bought from crmchat are at least 70 days old.")).toEqual(["account-age"]);
     expect(ids("Аккаунты crmchat существуют 70+ дней.")).toEqual(["account-age"]);
     expect(ids("Look them up with DataNewton.")).toEqual(["datanewton"]);
+    expect(ids("Telegram Premium is required to reach the higher limit.")).toEqual(["premium-required"]);
+    expect(ids("Telegram Premium is recommended, not required.")).toEqual([]);
+    expect(ids("Telegram Premium не обязателен, но crmchat его рекомендует.")).toEqual([]);
     expect(ids("crmchat's look-alike audience finder expands the list.")).toEqual(["lookalike-finder"]);
   });
 });
